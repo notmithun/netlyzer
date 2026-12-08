@@ -16,6 +16,7 @@ type NetworkInfo struct {
 	DNS       []string
 	Online    bool
 	Latency   float64
+	Jitter    float64
 }
 
 func GetNetworkInfo() NetworkInfo {
@@ -80,9 +81,10 @@ func GetNetworkInfo() NetworkInfo {
 		}
 
 		info.DNS = GetDNS(iface.Name)
-		temp_online, temp_lat := CheckOnline()
+		temp_online, temp_lat, temp_jitter := CheckOnline()
 		info.Online = temp_online
 		info.Latency = temp_lat
+		info.Jitter = temp_jitter
 
 		return info
 	}
@@ -155,22 +157,60 @@ func GetDNS(interfaceName string) []string {
 	return dns
 }
 
-func CheckOnline() (bool, float64) {
-	start := time.Now()
-	conn, error := net.DialTimeout(
-		"tcp",
-		"8.8.8.8:53",
-		2*time.Second,
-	)
+func CheckOnline() (bool, float64, float64) {
+	var pings []float64
 
-	if error != nil {
-		return false, -1
+	for range 10 {
+		start := time.Now()
+
+		conn, err := net.DialTimeout(
+			"tcp",
+			"8.8.8.8:53",
+			2*time.Second,
+		)
+
+		if err == nil {
+			latency := float64(time.Since(start).Microseconds()) / 1000
+			pings = append(pings, latency)
+			conn.Close()
+		}
+
+		time.Sleep(200 * time.Millisecond)
 	}
 
-	conn.Close()
-	latency := float64(time.Since(start).Microseconds()) / 1000
+	if len(pings) == 0 {
+		return false, -1, -1
+	}
 
-	return true, latency
+	// Calculate average latency
+	var total float64
+
+	for _, ping := range pings {
+		total += ping
+	}
+
+	average := total / float64(len(pings))
+
+	// Calculate jitter
+	var differences float64
+
+	for i := 1; i < len(pings); i++ {
+		difference := pings[i] - pings[i-1]
+
+		if difference < 0 {
+			difference = -difference
+		}
+
+		differences += difference
+	}
+
+	jitter := -1.0
+
+	if len(pings) > 1 {
+		jitter = differences / float64(len(pings)-1)
+	}
+
+	return true, average, jitter
 }
 
 func (n NetworkInfo) Display() {
@@ -206,11 +246,16 @@ func (n NetworkInfo) Display() {
 	fmt.Println("╭─ Connection ─────────────────────────────────╮")
 
 	if n.Latency >= 0 {
-		fmt.Printf("│ Latency   : %-35s│\n", fmt.Sprintf("%.2f ms", n.Latency))
+		fmt.Printf("│ TCP Latency   : %-35s│\n", fmt.Sprintf("%.2f ms", n.Latency))
 	} else {
-		fmt.Printf("│ Latency   : %-32s │\n", "N/A")
+		fmt.Printf("│ TCP Latency   : %-32s │\n", "N/A")
 	}
 
 	fmt.Println("╰──────────────────────────────────────────────╯")
+	if n.Jitter >= 0 {
+		fmt.Printf("│ TCP Jitter    : %-35s│\n", fmt.Sprintf("%.2f ms", n.Jitter))
+	} else {
+		fmt.Printf("│ TCP Jitter    : %-32s │\n", "N/A")
+	}
 	fmt.Println()
 }
