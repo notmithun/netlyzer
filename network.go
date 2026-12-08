@@ -251,11 +251,12 @@ func (n NetworkInfo) Display() {
 		fmt.Printf("│ TCP Latency   : %-32s │\n", "N/A")
 	}
 
-	fmt.Println("╰──────────────────────────────────────────────╯")
 	if n.Jitter >= 0 {
 		fmt.Printf("│ TCP Jitter    : %-35s│\n", fmt.Sprintf("%.2f ms", n.Jitter))
 	} else {
 		fmt.Printf("│ TCP Jitter    : %-32s │\n", "N/A")
 	}
+
+	fmt.Println("╰──────────────────────────────────────────────╯")
 	fmt.Println()
 }
