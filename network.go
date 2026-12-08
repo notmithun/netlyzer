@@ -246,13 +246,13 @@ func (n NetworkInfo) Display() {
 	fmt.Println("╭─ Connection ─────────────────────────────────╮")
 
 	if n.Latency >= 0 {
-		fmt.Printf("│ TCP Latency   : %-35s│\n", fmt.Sprintf("%.2f ms", n.Latency))
+		fmt.Printf("│ TCP Latency : %-33s │\n", fmt.Sprintf("%.2f ms", n.Latency))
 	} else {
 		fmt.Printf("│ TCP Latency   : %-32s │\n", "N/A")
 	}
 
 	if n.Jitter >= 0 {
-		fmt.Printf("│ TCP Jitter    : %-35s│\n", fmt.Sprintf("%.2f ms", n.Jitter))
+		fmt.Printf("│ TCP Jitter  : %-33s │\n", fmt.Sprintf("%.2f ms", n.Jitter))
 	} else {
 		fmt.Printf("│ TCP Jitter    : %-32s │\n", "N/A")
 	}
